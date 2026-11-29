@@ -879,31 +879,34 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
   }
   .js #page-loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
   #page-loader p {
-    margin: 0; max-width: 16em; font-family: "Barlow Condensed", "Hanken Grotesk", sans-serif;
-    font-weight: 700; font-size: clamp(30px, 8vw, 48px); line-height: 1.05;
+    margin: 0; font-family: "Barlow Condensed", "Hanken Grotesk", sans-serif;
+    font-weight: 700; font-size: clamp(22px, 6vw, 44px); line-height: 1.05;
     letter-spacing: .5px; text-transform: uppercase;
   }
   #page-loader p span { color: #0A45E0; }
   /* Two comet-tailed arcs (blue, orange) chase each other round an otherwise empty ring. */
-  #page-loader .loader-spinner { position: relative; width: 76px; height: 76px; }
+  #page-loader .loader-spinner { position: relative; width: 76px; height: 76px; animation: loader-spin 1.5s linear infinite; }
   #page-loader .loader-spinner::before,
   #page-loader .loader-spinner::after {
     content: ""; position: absolute; inset: 0; border-radius: 50%;
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 11px), #000 calc(100% - 8px), #000 calc(100% - 4px), transparent calc(100% - 1px));
             mask: radial-gradient(farthest-side, transparent calc(100% - 11px), #000 calc(100% - 8px), #000 calc(100% - 4px), transparent calc(100% - 1px));
     filter: blur(1.2px);
-    animation: loader-spin 1.5s linear infinite;
   }
-  #page-loader .loader-spinner::before { background: conic-gradient(from 0deg, rgba(10,69,224,0) 0%, rgba(10,69,224,0) 40%, #0A45E0 93%, rgba(10,69,224,0) 100%); }
-  #page-loader .loader-spinner::after  { background: conic-gradient(from 0deg, rgba(255,130,38,0) 0%, rgba(255,130,38,0) 40%, #FF8226 93%, rgba(255,130,38,0) 100%); animation-delay: -.75s; }
+  #page-loader .loader-spinner::before { animation: loader-chase-a 1.6s cubic-bezier(.37,0,.63,1) infinite alternate; background: conic-gradient(from 0deg, rgba(10,69,224,0) 0%, rgba(10,69,224,0) 40%, #0A45E0 93%, rgba(10,69,224,0) 100%); }
+  #page-loader .loader-spinner::after  { background: conic-gradient(from 0deg, rgba(255,130,38,0) 0%, rgba(255,130,38,0) 40%, #FF8226 93%, rgba(255,130,38,0) 100%); animation: loader-chase-b 1.6s cubic-bezier(.37,0,.63,1) infinite alternate; }
   @keyframes loader-spin { to { transform: rotate(360deg); } }
+  /* On top of the steady spin, blue and orange swing in opposite directions: one speeds up towards the
+     other's tail while the other eases off, then they swap. Smooth throughout (no stops). */
+  @keyframes loader-chase-a { from { transform: rotate(-40deg); } to { transform: rotate(40deg); } }
+  @keyframes loader-chase-b { from { transform: rotate(220deg); } to { transform: rotate(140deg); } }
   html.is-loading { overflow: hidden !important; }
 </style>
 </head>
 <body>
 
 <div id="page-loader" role="status" aria-live="polite">
-  <p>Loading lots of top quality, <span>high resolution</span> logos</p>
+  <p>Loading and Rendering<br><span>High Resolution</span> Images</p>
   <div class="loader-spinner" aria-hidden="true"></div>
 </div>
 <script>
