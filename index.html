@@ -886,14 +886,16 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
     display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 0 20px;
   }
   #page-loader .loader-solo { display: block; width: var(--solo-w); height: auto; transform-origin: 0 0; }
-  #page-loader .loader-solo.is-flying { transition: transform .85s cubic-bezier(.65, 0, .25, 1); }
+  #page-loader .loader-solo.is-flying { transition: transform 1.5s cubic-bezier(.65, 0, .35, 1); } /* 1.5s = the same pace as the hero logo's scroll shrink */
   #page-loader .loader-extras { display: flex; flex-direction: column; align-items: center; gap: 24px; transition: opacity .3s ease; }
   #page-loader.is-leaving .loader-extras { opacity: 0; }
   #page-loader p {
     margin: 0; font-family: "Barlow Condensed", "Hanken Grotesk", sans-serif;
     font-weight: 700; font-size: clamp(25px, 6.9vw, 48px); line-height: 1.05;
     letter-spacing: .5px; text-transform: uppercase;
+    opacity: 0; transition: opacity .25s ease;   /* held back until the brand font is ready, so it never shows in a fallback font */
   }
+  #page-loader p.is-ready { opacity: 1; }
   #page-loader p span { color: #0A45E0; }
   /* Two comet-tailed arcs (blue, orange) chase each other round an otherwise empty ring. */
   #page-loader .loader-spinner { position: relative; width: 76px; height: 76px; animation: loader-spin 1.5s linear infinite; }
@@ -931,6 +933,15 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
   var loader = document.getElementById('page-loader');
   if (!root.classList.contains('js') || !loader) return;
   root.classList.add('is-loading');
+  var msg = loader.querySelector('p');
+  var showMsg = function () { msg.classList.add('is-ready'); };
+  var fontReady = Promise.resolve();
+  if (document.fonts && document.fonts.load) {
+    fontReady = Promise.race([
+      document.fonts.load('700 1em "Barlow Condensed"', 'Loading and Rendering High Resolution Images'),
+      new Promise(function (r) { setTimeout(r, 2500); })
+    ]).then(showMsg, showMsg);
+  } else showMsg();
   var MIN_MS = 2000, MAX_MS = 15000, start = performance.now();
   var files = ['LogoHeroSolo.png', 'LogoHero2.png', 'LOGO HERO.png',
     'HEW Before.png', 'HEW After.png', 'Knockd-Before.png', 'Knockd-After.png',
@@ -960,7 +971,7 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
     void solo.offsetWidth;
     solo.classList.add('is-flying');              /* the logo grows to exactly the hero logo's size and spot */
     solo.style.transform = 'translate(' + (left - cur.left) + 'px,' + (top - cur.top) + 'px) scale(' + scale + ')';
-    setTimeout(finish, 900);                       /* then the loading screen fades out to reveal the hero */
+    setTimeout(finish, 1550);                     /* then the loading screen fades out to reveal the hero */
   }
   function close() {
     if (closed) return; closed = true;
@@ -971,8 +982,10 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
   }
   function check() {
     if (finished < files.length) return;
-    var wait = MIN_MS - (performance.now() - start);
-    if (wait > 0) setTimeout(close, wait); else close();
+    fontReady.then(function () {
+      var wait = MIN_MS - (performance.now() - start);
+      if (wait > 0) setTimeout(close, wait); else close();
+    });
   }
   files.forEach(function (f) {
     var img = new Image();
