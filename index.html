@@ -182,6 +182,7 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
     pointer-events: none;
     will-change: transform, opacity;
   }
+  .js .hero-shadow-flight { z-index: 19; }
   @media (max-width: 760px) {
     .js .opening-stage { height: 195vh; }
     .js .opening-scene .hero { min-height: calc(100% - 91px); }
@@ -946,7 +947,7 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
     ]).then(showMsg, showMsg);
   } else showMsg();
   var MIN_MS = 3000, MAX_MS = 15000, start = performance.now();
-  var files = ['LogoHeroSolo.png', 'LogoHero2.png', 'LOGO HERO.png',
+  var files = ['LogoHeroSolo.png', 'LogoHero2-letters.png', 'LogoHero2-shadow.png', 'LogoHero2.png', 'LOGO HERO.png',
     'HEW Before.png', 'HEW After.png', 'Knockd-Before.png', 'Knockd-After.png',
     'TCG-Before.png', 'TCG-After.png', 'Emmasphere-Before.png', 'Emmasphere-After.png',
     'ThePlug-Before.png', 'ThePlug-After.png', 'ALRS-Before.png', 'ALRS-After.png'];
@@ -1060,7 +1061,8 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
       <img id="hero-logo-target" src="LogoHero2.png" alt="Logo Hero logo">
     </div>
   </div>
-  <img class="hero-logo-flight" id="hero-logo-flight" src="LogoHero2.png" alt="" aria-hidden="true">
+  <img class="hero-logo-flight hero-shadow-flight" id="hero-shadow-flight" src="LogoHero2-shadow.png" alt="" aria-hidden="true">
+  <img class="hero-logo-flight" id="hero-logo-flight" src="LogoHero2-letters.png" alt="" aria-hidden="true">
   </div>
 </div>
 
@@ -1172,6 +1174,7 @@ document.getElementById('y').textContent = new Date().getFullYear();
 const openingStage = document.getElementById('opening-stage');
 const openingScene = document.getElementById('opening-scene');
 const flightLogo = document.getElementById('hero-logo-flight');
+const shadowLogo = document.getElementById('hero-shadow-flight');
 const targetLogo = document.getElementById('hero-logo-target');
 const openingHeader = document.getElementById('site-header');
 const scrollCue = document.getElementById('scroll-cue');
@@ -1263,6 +1266,8 @@ function measureOpening() {
 
   flightLogo.style.width = baseWidth + 'px';
   flightLogo.style.height = baseHeight + 'px';
+  shadowLogo.style.width = baseWidth + 'px';
+  shadowLogo.style.height = baseHeight + 'px';
   openingMetrics = {
     stageTop: stageRect.top + window.scrollY,
     travel: Math.max(1, openingStage.offsetHeight - viewHeight - viewHeight * 0.12),
@@ -1320,6 +1325,9 @@ function updateOpening() {
   const scaleX = mix(1, m.endScaleX);
   const scaleY = mix(1, m.endScaleY);
   flightLogo.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + scaleX + ',' + scaleY + ')';
+  flightBase = flightLogo.style.transform;
+  shadowProgress = progress;
+  applyShadow();
 
   const reveal = clamp01((progress - 0.70) / 0.25);
   openingHeader.style.opacity = window.scrollY <= 20 ? 0 : (scrollingUp ? 1 : reveal);
@@ -1329,8 +1337,63 @@ function updateOpening() {
 
   const handoff = clamp01((progress - 0.975) / 0.025);
   flightLogo.style.opacity = 1 - handoff;
+  shadowLogo.style.opacity = 1 - handoff;
   targetLogo.style.opacity = handoff;
 }
+
+
+/* ---------- Phone tilt moves the hero shadow ----------
+   The shadow is its own layer under the logo lettering. While the logo fills the screen (before any scroll),
+   tilting a phone swings the shadow's angle and stretches its length. The effect fades out over the first
+   moments of scrolling, by which point the shadow is back exactly where the artwork has it. */
+let flightBase = '';
+let shadowProgress = 0;
+const tilt = { rot: 0, len: 0, tRot: 0, tLen: 0, base: null };
+const TILT_MAX_DEG = 12;     // furthest the shadow swings either way
+const TILT_MAX_STRETCH = 0.18; // how much its length changes at full tilt
+function applyShadow() {
+  if (!flightBase || openingDone) return;
+  const m = openingMetrics;
+  if (!m) return;
+  const f = 1 - clamp01(shadowProgress / 0.15);          // gyro effect only before the scroll gets going
+  const rot = tilt.rot * TILT_MAX_DEG * f;
+  const stretch = 1 + tilt.len * TILT_MAX_STRETCH * f;
+  const ax = m.baseWidth * 0.5415, ay = m.baseHeight * 0.91;   // where the shadow meets the base of the lettering
+  shadowLogo.style.transform = flightBase +
+    ' translate(' + ax + 'px,' + ay + 'px) rotate(' + rot + 'deg) scale(' + stretch + ',1) translate(' + (-ax) + 'px,' + (-ay) + 'px)';
+}
+(function () {
+  if (reduceOpeningMotion || typeof window.DeviceOrientationEvent === 'undefined') return;
+  function onTilt(e) {
+    if (e.gamma == null || e.beta == null) return;
+    if (!tilt.base) tilt.base = { g: e.gamma, b: e.beta };
+    // The "neutral" pose slowly follows how the phone is being held, so only fresh movement shows.
+    tilt.base.g += (e.gamma - tilt.base.g) * 0.002;
+    tilt.base.b += (e.beta - tilt.base.b) * 0.002;
+    tilt.tRot = Math.max(-1, Math.min(1, (e.gamma - tilt.base.g) / 25));
+    tilt.tLen = Math.max(-1, Math.min(1, (e.beta - tilt.base.b) / 25));
+    if (!running) { running = true; requestAnimationFrame(loop); }
+  }
+  let running = false;
+  function loop() {
+    tilt.rot += (tilt.tRot - tilt.rot) * 0.12;     // smoothing, so the shadow glides rather than jitters
+    tilt.len += (tilt.tLen - tilt.len) * 0.12;
+    applyShadow();
+    if (Math.abs(tilt.tRot - tilt.rot) > 0.001 || Math.abs(tilt.tLen - tilt.len) > 0.001) requestAnimationFrame(loop);
+    else running = false;
+  }
+  // Android and desktop browsers send tilt data straight away; listening costs nothing where they don't.
+  window.addEventListener('deviceorientation', onTilt);
+  // iPhones only share motion data after a tap, so ask the first time the visitor taps the page.
+  const D = window.DeviceOrientationEvent;
+  if (typeof D.requestPermission === 'function') {
+    const ask = () => {
+      document.removeEventListener('click', ask);
+      D.requestPermission().catch(() => {});
+    };
+    document.addEventListener('click', ask);
+  }
+})();
 
 if (location.hash === '#top') endOpening();
 
