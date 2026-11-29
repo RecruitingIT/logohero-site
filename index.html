@@ -889,8 +889,9 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
   }
   #page-loader .loader-solo { display: block; width: var(--solo-w); height: auto; transform-origin: 0 0; }
   #page-loader .loader-solo.is-flying { transition: transform 1.5s cubic-bezier(.65, 0, .35, 1); } /* 1.5s = the same pace as the hero logo's scroll shrink */
-  #page-loader .loader-extras { display: flex; flex-direction: column; align-items: center; gap: 24px; transition: opacity .3s ease; }
-  #page-loader.is-leaving .loader-extras { opacity: 0; }
+  #page-loader .loader-extras { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  /* On the way out the text and wheel are pushed down by the growing logo while slowly fading. */
+  #page-loader.is-leaving .loader-extras { opacity: 0; transition: opacity 1.4s ease-in, transform 1.5s cubic-bezier(.65, 0, .35, 1); }
   #page-loader p {
     margin: 0; font-family: "Loader Barlow", "Barlow Condensed", sans-serif;
     font-weight: 700; font-size: clamp(25px, 6.9vw, 48px); line-height: 1.05;
@@ -944,7 +945,7 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
       new Promise(function (r) { setTimeout(r, 2500); })
     ]).then(showMsg, showMsg);
   } else showMsg();
-  var MIN_MS = 2000, MAX_MS = 15000, start = performance.now();
+  var MIN_MS = 3000, MAX_MS = 15000, start = performance.now();
   var files = ['LogoHeroSolo.png', 'LogoHero2.png', 'LOGO HERO.png',
     'HEW Before.png', 'HEW After.png', 'Knockd-Before.png', 'Knockd-After.png',
     'TCG-Before.png', 'TCG-After.png', 'Emmasphere-Before.png', 'Emmasphere-After.png',
@@ -972,6 +973,8 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
     loader.classList.add('is-leaving');           /* text and wheel fade away */
     void solo.offsetWidth;
     solo.classList.add('is-flying');              /* the logo grows to exactly the hero logo's size and spot */
+    var extras = loader.querySelector('.loader-extras');
+    extras.style.transform = 'translateY(' + ((top + w / SOLO_RATIO) - cur.bottom) + 'px)';   /* rides down with the logo's lower edge */
     solo.style.transform = 'translate(' + (left - cur.left) + 'px,' + (top - cur.top) + 'px) scale(' + scale + ')';
     setTimeout(finish, 1550);                     /* then the loading screen fades out to reveal the hero */
   }
