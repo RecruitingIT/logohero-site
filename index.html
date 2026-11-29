@@ -884,8 +884,12 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
     letter-spacing: .5px; text-transform: uppercase;
   }
   #page-loader p span { color: #0A45E0; }
-  #page-loader .loader-bar { width: min(260px, 70vw); height: 6px; border-radius: 3px; background: #DDE3F0; overflow: hidden; }
-  #page-loader .loader-fill { display: block; height: 100%; width: 0; border-radius: 3px; background: #FF8226; transition: width .3s ease; }
+  #page-loader .loader-spinner {
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 6px solid #DDE3F0; border-top-color: #0A45E0; border-right-color: #FF8226;
+    animation: loader-spin .9s linear infinite;
+  }
+  @keyframes loader-spin { to { transform: rotate(360deg); } }
   html.is-loading { overflow: hidden !important; }
 </style>
 </head>
@@ -893,7 +897,7 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
 
 <div id="page-loader" role="status" aria-live="polite">
   <p>Loading lots of top quality, <span>high resolution</span> logos</p>
-  <div class="loader-bar" aria-hidden="true"><span class="loader-fill" id="loader-fill"></span></div>
+  <div class="loader-spinner" aria-hidden="true"></div>
 </div>
 <script>
 (function () {
@@ -901,22 +905,19 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
   var loader = document.getElementById('page-loader');
   if (!root.classList.contains('js') || !loader) return;
   root.classList.add('is-loading');
-  var MIN_MS = 1000, MAX_MS = 15000, start = performance.now();
+  var MIN_MS = 2000, MAX_MS = 15000, start = performance.now();
   var files = ['LogoHero2.png', 'LOGO HERO.png',
     'HEW Before.png', 'HEW After.png', 'Knockd-Before.png', 'Knockd-After.png',
     'TCG-Before.png', 'TCG-After.png', 'Emmasphere-Before.png', 'Emmasphere-After.png',
     'ThePlug-Before.png', 'ThePlug-After.png', 'ALRS-Before.png', 'ALRS-After.png'];
-  var fill = document.getElementById('loader-fill');
   var finished = 0, closed = false;
   function close() {
     if (closed) return; closed = true;
-    fill.style.width = '100%';
     loader.classList.add('is-done');
     root.classList.remove('is-loading');
     setTimeout(function () { loader.style.display = 'none'; }, 600);
   }
   function check() {
-    fill.style.width = Math.round(finished / files.length * 100) + '%';
     if (finished < files.length) return;
     var wait = MIN_MS - (performance.now() - start);
     if (wait > 0) setTimeout(close, wait); else close();
