@@ -872,12 +872,22 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
   /* Loading screen: covers the page until every logo image has arrived (and for at least a second). */
   #page-loader { display: none; }
   .js #page-loader {
-    display: flex; position: fixed; inset: 0; z-index: 10000;
-    flex-direction: column; align-items: center; justify-content: center; gap: 26px;
-    padding: 24px; text-align: center; background: #fff; color: #0E1B3D;
-    transition: opacity .45s ease, visibility .45s ease;
+    display: block; position: fixed; inset: 0; z-index: 10000; overflow: hidden;
+    background: #fff; color: #0E1B3D; text-align: center;
+    --solo-w: min(40vw, 26svh, 190px);
+    transition: opacity .55s ease, visibility .55s ease;
   }
   .js #page-loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+  /* The logo sits in the exact middle of the screen; the text and wheel hang below it. */
+  #page-loader .loader-stack {
+    position: absolute; left: 0; right: 0;
+    top: calc(50% - var(--solo-w) * 1304 / 1191 / 2);
+    display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 0 20px;
+  }
+  #page-loader .loader-solo { display: block; width: var(--solo-w); height: auto; transform-origin: 0 0; }
+  #page-loader .loader-solo.is-flying { transition: transform .85s cubic-bezier(.65, 0, .25, 1); }
+  #page-loader .loader-extras { display: flex; flex-direction: column; align-items: center; gap: 24px; transition: opacity .3s ease; }
+  #page-loader.is-leaving .loader-extras { opacity: 0; }
   #page-loader p {
     margin: 0; font-family: "Barlow Condensed", "Hanken Grotesk", sans-serif;
     font-weight: 700; font-size: clamp(25px, 6.9vw, 48px); line-height: 1.05;
@@ -906,8 +916,13 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
 <body>
 
 <div id="page-loader" role="status" aria-live="polite">
-  <p>Loading and Rendering<br><span>High Resolution</span> Images</p>
-  <div class="loader-spinner" aria-hidden="true"></div>
+  <div class="loader-stack">
+    <img class="loader-solo" id="loader-solo" src="LogoHeroSolo.png" alt="Logo Hero">
+    <div class="loader-extras">
+      <p>Loading and Rendering<br><span>High Resolution</span> Images</p>
+      <div class="loader-spinner" aria-hidden="true"></div>
+    </div>
+  </div>
 </div>
 <script>
 (function () {
@@ -916,16 +931,42 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
   if (!root.classList.contains('js') || !loader) return;
   root.classList.add('is-loading');
   var MIN_MS = 2000, MAX_MS = 15000, start = performance.now();
-  var files = ['LogoHero2.png', 'LOGO HERO.png',
+  var files = ['LogoHeroSolo.png', 'LogoHero2.png', 'LOGO HERO.png',
     'HEW Before.png', 'HEW After.png', 'Knockd-Before.png', 'Knockd-After.png',
     'TCG-Before.png', 'TCG-After.png', 'Emmasphere-Before.png', 'Emmasphere-After.png',
     'ThePlug-Before.png', 'ThePlug-After.png', 'ALRS-Before.png', 'ALRS-After.png'];
   var finished = 0, closed = false;
+  /* Where the "LOGO HERO" lettering sits inside LogoHero2.png (the hero logo): the shadow fills the rest. */
+  var WM = { left: 0.5415, top: 0.002, width: 0.458 };
+  var SOLO_RATIO = 1191 / 1304;
+  function leave() {
+    var solo = document.getElementById('loader-solo');
+    var flight = document.getElementById('hero-logo-flight');
+    var target = document.getElementById('hero-logo-target');
+    var src = (flight && getComputedStyle(flight).display !== 'none') ? flight : target;
+    var r = src && src.getBoundingClientRect();
+    var cur = solo.getBoundingClientRect();
+    function finish() {
+      loader.classList.add('is-done');
+      root.classList.remove('is-loading');
+      setTimeout(function () { loader.style.display = 'none'; }, 700);
+    }
+    if (!r || !r.width || !cur.width) { finish(); return; }
+    var w = r.width * WM.width;
+    var left = r.left + r.width * WM.left, top = r.top + r.height * WM.top;
+    var scale = w / cur.width;
+    loader.classList.add('is-leaving');           /* text and wheel fade away */
+    void solo.offsetWidth;
+    solo.classList.add('is-flying');              /* the logo grows to exactly the hero logo's size and spot */
+    solo.style.transform = 'translate(' + (left - cur.left) + 'px,' + (top - cur.top) + 'px) scale(' + scale + ')';
+    setTimeout(finish, 900);                       /* then the loading screen fades out to reveal the hero */
+  }
   function close() {
     if (closed) return; closed = true;
-    loader.classList.add('is-done');
-    root.classList.remove('is-loading');
-    setTimeout(function () { loader.style.display = 'none'; }, 600);
+    if (document.readyState === 'complete') { leave(); return; }
+    var go = function () { requestAnimationFrame(leave); };
+    window.addEventListener('load', go, { once: true });
+    setTimeout(leave, 3000);                       /* don't wait forever for unrelated resources */
   }
   function check() {
     if (finished < files.length) return;
