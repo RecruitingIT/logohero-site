@@ -868,8 +868,69 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
 <script src="/menu-anim.js" defer></script>
 <link rel="stylesheet" href="/fonts.css">
 <script src="/rubberband.js" defer></script>
+<style>
+  /* Loading screen: covers the page until every logo image has arrived (and for at least a second). */
+  #page-loader { display: none; }
+  .js #page-loader {
+    display: flex; position: fixed; inset: 0; z-index: 10000;
+    flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+    padding: 24px; text-align: center; background: #fff; color: #0E1B3D;
+    transition: opacity .45s ease, visibility .45s ease;
+  }
+  .js #page-loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+  #page-loader p {
+    margin: 0; max-width: 16em; font-family: "Barlow Condensed", "Hanken Grotesk", sans-serif;
+    font-weight: 700; font-size: clamp(30px, 8vw, 48px); line-height: 1.05;
+    letter-spacing: .5px; text-transform: uppercase;
+  }
+  #page-loader p span { color: #0A45E0; }
+  #page-loader .loader-bar { width: min(260px, 70vw); height: 6px; border-radius: 3px; background: #DDE3F0; overflow: hidden; }
+  #page-loader .loader-fill { display: block; height: 100%; width: 0; border-radius: 3px; background: #FF8226; transition: width .3s ease; }
+  html.is-loading { overflow: hidden !important; }
+</style>
 </head>
 <body>
+
+<div id="page-loader" role="status" aria-live="polite">
+  <p>Loading lots of top quality, <span>high resolution</span> logos</p>
+  <div class="loader-bar" aria-hidden="true"><span class="loader-fill" id="loader-fill"></span></div>
+</div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var loader = document.getElementById('page-loader');
+  if (!root.classList.contains('js') || !loader) return;
+  root.classList.add('is-loading');
+  var MIN_MS = 1000, MAX_MS = 15000, start = performance.now();
+  var files = ['LogoHero2.png', 'LOGO HERO.png',
+    'HEW Before.png', 'HEW After.png', 'Knockd-Before.png', 'Knockd-After.png',
+    'TCG-Before.png', 'TCG-After.png', 'Emmasphere-Before.png', 'Emmasphere-After.png',
+    'ThePlug-Before.png', 'ThePlug-After.png', 'ALRS-Before.png', 'ALRS-After.png'];
+  var fill = document.getElementById('loader-fill');
+  var finished = 0, closed = false;
+  function close() {
+    if (closed) return; closed = true;
+    fill.style.width = '100%';
+    loader.classList.add('is-done');
+    root.classList.remove('is-loading');
+    setTimeout(function () { loader.style.display = 'none'; }, 600);
+  }
+  function check() {
+    fill.style.width = Math.round(finished / files.length * 100) + '%';
+    if (finished < files.length) return;
+    var wait = MIN_MS - (performance.now() - start);
+    if (wait > 0) setTimeout(close, wait); else close();
+  }
+  files.forEach(function (f) {
+    var img = new Image();
+    var done = function () { finished++; check(); };
+    img.onload = function () { (img.decode ? img.decode() : Promise.resolve()).then(done, done); };
+    img.onerror = done; /* a missing image must never keep the page hidden */
+    img.src = encodeURI(f);
+  });
+  setTimeout(close, MAX_MS); /* very poor signal: let people in anyway */
+})();
+</script>
 
 <div class="scroll-cue" id="scroll-cue" aria-hidden="true">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
