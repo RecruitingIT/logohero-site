@@ -15,8 +15,16 @@
   var body = document.body;
   var startY = 0, tracking = false, pulling = false, offset = 0, raf = 0;
 
+  /* Page banners that scroll with the page are held in place while the rest of the page is pulled,
+     so every page behaves like the homepage (whose banner is fixed). */
+  var headers = Array.prototype.slice.call(document.querySelectorAll('header')).filter(function (h) {
+    var pos = getComputedStyle(h).position;
+    return pos !== 'fixed' && pos !== 'sticky';
+  });
+
   function apply(px) {
     offset = px;
+    headers.forEach(function (h) { h.style.transform = Math.abs(px) < 0.05 ? '' : 'translateY(' + (-px).toFixed(2) + 'px)'; });
     if (Math.abs(px) < 0.05) {
       body.style.position = '';
       body.style.top = '';
