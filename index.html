@@ -1380,13 +1380,14 @@ if (!reduceOpeningMotion) {
   let animating = false;
   let animFrame = 0;
   let touchStartY = null;
+  let zoneOff = false;   // safety net: set if the opening ever fails to advance, so normal scrolling takes over
 
   function endY() {
     return openingMetrics ? Math.ceil(openingMetrics.stageTop + openingMetrics.travel) + 1 : 0;
   }
   // True while the page is inside the pinned opening animation.
   function inZone() {
-    if (openingDone || openingFinished || !openingMetrics) return false;
+    if (zoneOff || openingDone || openingFinished || !openingMetrics) return false;
     return window.scrollY < endY() - 2;
   }
 
@@ -1420,7 +1421,17 @@ if (!reduceOpeningMotion) {
     if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     if (!inZone() && !animating) return;
     e.preventDefault();
-    if (!animating) go(e.deltaY > 0);
+    if (!animating) {
+      const down = e.deltaY > 0;
+      const y0 = window.scrollY;
+      go(down);
+      if (down) {
+        // If a scroll-down in the opening zone doesn't move the page (seen in Safari), stop intercepting.
+        setTimeout(() => {
+          if (!animating && Math.abs(window.scrollY - y0) < 1 && inZone()) zoneOff = true;
+        }, FULL_DURATION + 400);
+      }
+    }
   }, { passive: false });
 
   window.addEventListener('touchstart', (e) => {
@@ -1724,6 +1735,7 @@ const COAST_MS = 220;
 
   let target = window.scrollY, current = window.scrollY, running = false;
   let trackpadUntil = 0;
+  let glideOff = false;   // safety net: if the glide ever fails to move the page, hand scrolling back to the browser
   const smooth = function (t) { return t * t * (3 - 2 * t); };
 
   /* The menu button can freeze the glide dead (and hold it frozen while trackpad momentum dies away). */
@@ -1763,7 +1775,7 @@ const COAST_MS = 220;
   }, { passive: true });
 
   window.addEventListener('wheel', function (e) {
-    if (e.ctrlKey || e.defaultPrevented) return;
+    if (glideOff || e.ctrlKey || e.defaultPrevented) return;
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     /* Trackpads (smooth, small or fractional deltas, plus their momentum tail) already scroll smoothly,
        so leave them to the browser. The glide below is only for notched mouse wheels. */
@@ -1782,6 +1794,10 @@ const COAST_MS = 220;
     const max = document.documentElement.scrollHeight - window.innerHeight;
     target = Math.max(0, Math.min(max, target + dy * factor(target)));
     if (!running) { running = true; requestAnimationFrame(tick); }
+    const y0 = window.scrollY, expected = target - y0;
+    if (Math.abs(expected) > 2) {
+      setTimeout(() => { if (Math.abs(window.scrollY - y0) < 0.5) { glideOff = true; running = false; } }, 400);
+    }
   }, { passive: false });
 })();
 </script>
