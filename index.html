@@ -440,6 +440,10 @@ if (/^#(top|examples|how|pricing)$/.test(location.hash)) document.documentElemen
     opacity: 1;
   }
   .js .scroll-cue { display: block; }
+  /* While the loading screen is leaving, the chevron stays hidden until the loading text has moved past it,
+     then fades in. (.cue-wait / .cue-reveal are set by the loading-screen script.) */
+  .cue-wait .scroll-cue { opacity: 0 !important; }
+  .scroll-cue.cue-reveal { transition: opacity .7s ease; }
   .scroll-cue svg {
     display: block;
     width: 100%;
@@ -939,7 +943,16 @@ if (/^#(top|examples|how|pricing)$/.test(location.hash)) document.documentElemen
   var root = document.documentElement;
   var loader = document.getElementById('page-loader');
   if (!root.classList.contains('js') || !loader || root.classList.contains('skip-loader')) return;
-  root.classList.add('is-loading');
+  root.classList.add('is-loading', 'cue-wait');
+  var cue = null;   /* the chevron is further down the page, so it is looked up when needed */
+  var cueRevealed = false;
+  var revealCue = function () {
+    if (cueRevealed) return; cueRevealed = true;
+    cue = document.getElementById('scroll-cue');
+    if (cue) { cue.classList.add('cue-reveal'); setTimeout(function () { cue.classList.remove('cue-reveal'); }, 800); }
+    root.classList.remove('cue-wait');
+  };
+  setTimeout(revealCue, 20000);   /* safety net: the chevron can never stay hidden */
   var stopScroll = function (e) { if (e.cancelable) e.preventDefault(); };
   var stopKeys = function (e) {
     if ([' ', 'Spacebar', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(e.key) !== -1) e.preventDefault();
@@ -983,7 +996,7 @@ if (/^#(top|examples|how|pricing)$/.test(location.hash)) document.documentElemen
       unlockScroll();
       setTimeout(function () { loader.style.display = 'none'; }, 700);
     }
-    if (!r || !r.width || !cur.width) { finish(); return; }
+    if (!r || !r.width || !cur.width) { revealCue(); finish(); return; }
     var w = r.width * WM.width;
     var left = r.left + r.width * WM.left, top = r.top + r.height * WM.top;
     var scale = w / cur.width;
@@ -1006,10 +1019,16 @@ if (/^#(top|examples|how|pricing)$/.test(location.hash)) document.documentElemen
     var FLY = 1500, TOTAL = 2100, PEAK = 750;
     var vPeak = (ease(PEAK / FLY + .005) - ease(PEAK / FLY - .005)) / .01 * push / FLY;   /* px per ms at the logo's fastest */
     var frames = [];
+    cue = document.getElementById('scroll-cue');
+    var extrasTop = extras.getBoundingClientRect().top;
+    var cueBottom = cue ? cue.getBoundingClientRect().bottom + 10 : 0;   /* (+10: the chevron bobs down a little) */
+    var clearMs = TOTAL;                                                  /* when the text has moved past the chevron */
     for (var ms = 0; ms <= TOTAL; ms += 35) {
       var y = ms <= PEAK ? push * ease(ms / FLY) : push * ease(PEAK / FLY) + vPeak * (ms - PEAK);
+      if (clearMs === TOTAL && extrasTop + y >= cueBottom) clearMs = ms;
       frames.push({ transform: 'translateY(' + y.toFixed(2) + 'px)' });
     }
+    setTimeout(revealCue, Math.max(clearMs, 1550));
     if (extras.animate) extras.animate(frames, { duration: TOTAL, easing: 'linear', fill: 'forwards' });
     else extras.style.transform = 'translateY(' + push + 'px)';
     solo.style.transform = 'translate(' + (left - cur.left) + 'px,' + (top - cur.top) + 'px) scale(' + scale + ')';
