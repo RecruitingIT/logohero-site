@@ -49,8 +49,20 @@
     button[type="submit"]:hover { border-color: var(--blue-dark); background: var(--blue-dark); }
     button[type="submit"].loading { display: flex; align-items: center; justify-content: center; gap: 12px; cursor: default; opacity: .95; }
     button[type="submit"]:disabled.loading { border-color: var(--blue); background: var(--blue); }
-    .spinner { width: 22px; height: 22px; flex: none; border: 3px solid rgba(255, 255, 255, .35); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
+    /* Smaller version of the home page loading wheel: two comet-tailed arcs chase each other round a ring.
+       The blue arc becomes white here so it shows up against the blue button. */
+    .spinner { position: relative; width: 30px; height: 30px; flex: none; animation: spin 1.5s linear infinite; }
+    .spinner::before, .spinner::after {
+      content: ""; position: absolute; inset: 0; border-radius: 50%;
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 4.5px), #000 calc(100% - 2px), transparent calc(100% - .5px));
+              mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 4.5px), #000 calc(100% - 2px), transparent calc(100% - .5px));
+      filter: blur(.5px);
+    }
+    .spinner::before { animation: chase-a .7s cubic-bezier(.37,0,.63,1) infinite alternate; background: conic-gradient(from 0deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 40%, #fff 93%, rgba(255,255,255,0) 100%); }
+    .spinner::after { animation: chase-b .7s cubic-bezier(.37,0,.63,1) infinite alternate; background: conic-gradient(from 0deg, rgba(255,130,38,0) 0%, rgba(255,130,38,0) 40%, #FF8226 93%, rgba(255,130,38,0) 100%); }
     @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes chase-a { from { transform: rotate(-40deg); } to { transform: rotate(40deg); } }
+    @keyframes chase-b { from { transform: rotate(220deg); } to { transform: rotate(140deg); } }
     .status { min-height: 1.4em; margin: 14px 0 0; color: var(--muted); font-size: 17px; }
     .status.error { color: #D92D20; }
     footer { padding: 20px 24px; color: rgba(255, 255, 255, .72); text-align: center; font-size: 17px; }
