@@ -1402,7 +1402,12 @@ if (!reduceOpeningMotion) {
     animating = true;
     function step(now) {
       const t = Math.min(1, (now - t0) / duration);
-      window.scrollTo({ top: startY + dist * t, left: 0, behavior: 'instant' });
+      // html has CSS scroll-behavior: smooth, which some browsers (Safari) apply even to 'instant' scrolls
+      // and which makes every frame of this animation restart a smooth scroll. Switch it off for the jump.
+      const rootEl = document.documentElement, prevSB = rootEl.style.scrollBehavior;
+      rootEl.style.scrollBehavior = 'auto';
+      window.scrollTo(0, startY + dist * t);
+      rootEl.style.scrollBehavior = prevSB;
       if (t < 1) {
         animFrame = requestAnimationFrame(step);
       } else {
@@ -1721,6 +1726,9 @@ const COAST_MS = 220;
   const noHover = window.matchMedia('(hover: none), (pointer: coarse)').matches;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (noHover || reduce) return;
+  /* Safari (Mac) already scrolls smoothly with a Magic Mouse / trackpad / wheel. The JS glide below fought with it
+     and left the wheel dead after the opening animation, so Safari just gets native scrolling. */
+  if (/^((?!chrome|chromium|crios|fxios|android).)*safari/i.test(navigator.userAgent)) return;
 
   const edges = [];
   function measureEdges() {
