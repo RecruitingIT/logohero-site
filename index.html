@@ -916,7 +916,8 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
      other's tail while the other eases off, then they swap. Smooth throughout (no stops). */
   @keyframes loader-chase-a { from { transform: rotate(-40deg); } to { transform: rotate(40deg); } }
   @keyframes loader-chase-b { from { transform: rotate(220deg); } to { transform: rotate(140deg); } }
-  html.is-loading { overflow: hidden !important; }
+  /* (Scroll is locked while loading by script, not by CSS overflow:hidden on <html>: Safari could leave the page
+     unscrollable by wheel/trackpad/Magic Mouse after that CSS lock was lifted.) */
 </style>
 </head>
 <body>
@@ -936,6 +937,18 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
   var loader = document.getElementById('page-loader');
   if (!root.classList.contains('js') || !loader) return;
   root.classList.add('is-loading');
+  var stopScroll = function (e) { if (e.cancelable) e.preventDefault(); };
+  var stopKeys = function (e) {
+    if ([' ', 'Spacebar', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(e.key) !== -1) e.preventDefault();
+  };
+  window.addEventListener('wheel', stopScroll, { passive: false });
+  window.addEventListener('touchmove', stopScroll, { passive: false });
+  window.addEventListener('keydown', stopKeys);
+  var unlockScroll = function () {
+    window.removeEventListener('wheel', stopScroll, { passive: false });
+    window.removeEventListener('touchmove', stopScroll, { passive: false });
+    window.removeEventListener('keydown', stopKeys);
+  };
   var msg = loader.querySelector('p');
   var showMsg = function () { msg.classList.add('is-ready'); };
   var fontReady = Promise.resolve();
@@ -964,6 +977,7 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
     function finish() {
       loader.classList.add('is-done');
       root.classList.remove('is-loading');
+      unlockScroll();
       setTimeout(function () { loader.style.display = 'none'; }, 700);
     }
     if (!r || !r.width || !cur.width) { finish(); return; }
@@ -1423,7 +1437,7 @@ if (!reduceOpeningMotion) {
   }
 
   window.addEventListener('wheel', (e) => {
-    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (e.defaultPrevented || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     if (!inZone() && !animating) return;
     e.preventDefault();
     if (!animating) {
@@ -1443,6 +1457,7 @@ if (!reduceOpeningMotion) {
     touchStartY = e.touches.length === 1 ? e.touches[0].clientY : null;
   }, { passive: true });
   window.addEventListener('touchmove', (e) => {
+    if (e.defaultPrevented) return;
     if (!inZone() && !animating) return;
     if (e.cancelable) e.preventDefault();
     if (animating || touchStartY === null) return;
@@ -1454,7 +1469,7 @@ if (!reduceOpeningMotion) {
   window.addEventListener('touchend', () => { touchStartY = null; }, { passive: true });
 
   window.addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     const tag = (e.target && e.target.tagName) || '';
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
     const downKeys = ['ArrowDown', 'PageDown', ' ', 'Spacebar', 'End'];

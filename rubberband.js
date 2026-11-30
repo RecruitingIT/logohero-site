@@ -2,6 +2,8 @@
    Pulling down while already at the top no longer refreshes the page. Instead the page follows
    the finger with growing resistance, then springs back with a small bounce on release. */
 (function () {
+  /* Touch screens only: on a Mac (trackpad / Magic Mouse) this must not touch the page at all. */
+  if (!window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
   /* Stop the browser's own pull-to-refresh / glow at the top and bottom of the page. */
   var style = document.createElement('style');
   style.textContent = 'html, body { overscroll-behavior-y: none; }';
