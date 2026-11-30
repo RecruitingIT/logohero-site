@@ -912,8 +912,8 @@ if (/^#(top|examples|how|pricing)$/.test(location.hash)) document.documentElemen
             mask: radial-gradient(farthest-side, transparent calc(100% - 11px), #000 calc(100% - 8px), #000 calc(100% - 4px), transparent calc(100% - 1px));
     filter: blur(1.2px);
   }
-  #page-loader .loader-spinner::before { animation: loader-chase-a 0.55s cubic-bezier(.37,0,.63,1) infinite alternate; background: conic-gradient(from 0deg, rgba(10,69,224,0) 0%, rgba(10,69,224,0) 40%, #0A45E0 93%, rgba(10,69,224,0) 100%); }
-  #page-loader .loader-spinner::after  { background: conic-gradient(from 0deg, rgba(255,130,38,0) 0%, rgba(255,130,38,0) 40%, #FF8226 93%, rgba(255,130,38,0) 100%); animation: loader-chase-b 0.55s cubic-bezier(.37,0,.63,1) infinite alternate; }
+  #page-loader .loader-spinner::before { animation: loader-chase-a 0.7s cubic-bezier(.37,0,.63,1) infinite alternate; background: conic-gradient(from 0deg, rgba(10,69,224,0) 0%, rgba(10,69,224,0) 40%, #0A45E0 93%, rgba(10,69,224,0) 100%); }
+  #page-loader .loader-spinner::after  { background: conic-gradient(from 0deg, rgba(255,130,38,0) 0%, rgba(255,130,38,0) 40%, #FF8226 93%, rgba(255,130,38,0) 100%); animation: loader-chase-b 0.7s cubic-bezier(.37,0,.63,1) infinite alternate; }
   @keyframes loader-spin { to { transform: rotate(360deg); } }
   /* On top of the steady spin, blue and orange swing in opposite directions: one speeds up towards the
      other's tail while the other eases off, then they swap. Smooth throughout (no stops). */
