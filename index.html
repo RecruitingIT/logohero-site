@@ -944,11 +944,11 @@ if (/^#(top|examples|how|pricing)$/.test(location.hash)) document.documentElemen
   if (!root.classList.contains('js') || !loader || root.classList.contains('skip-loader')) return;
   root.classList.add('is-loading', 'cue-wait');
   var cue = null;   /* the chevron is further down the page, so it is looked up when needed */
-  var cueRevealed = false;
+  var cueRevealed = false, cueOpacity = '';
   var revealCue = function () {   /* show the chevron normally (also the fallback if the wipe can't run) */
     cueRevealed = true;
     cue = cue || document.getElementById('scroll-cue');
-    if (cue) { cue.style.clipPath = ''; cue.style.zIndex = ''; }
+    if (cue) { cue.style.clipPath = ''; cue.style.opacity = cueOpacity; }
     root.classList.remove('cue-wait');
   };
   setTimeout(revealCue, 20000);   /* safety net: the chevron can never stay hidden */
@@ -993,7 +993,7 @@ if (/^#(top|examples|how|pricing)$/.test(location.hash)) document.documentElemen
       loader.classList.add('is-done');
       root.classList.remove('is-loading');
       unlockScroll();
-      setTimeout(function () { loader.style.display = 'none'; }, 700);
+      setTimeout(function () { loader.style.display = 'none'; if (cue) cue.style.zIndex = ''; }, 700);
     }
     if (!r || !r.width || !cur.width) { revealCue(); finish(); return; }
     var w = r.width * WM.width;
@@ -1029,13 +1029,15 @@ if (/^#(top|examples|how|pricing)$/.test(location.hash)) document.documentElemen
     }
     /* The chevron is revealed by the text gliding over it: it appears from the top down, following the text's top edge. */
     if (cue && cueRect && extras.animate) {
-      var h = cueRect.height, t0 = performance.now();
+      var h = cueRect.height, t0 = performance.now(), LEAD = 100;   /* LEAD: the reveal runs this far ahead of the text's top edge */
+      cueOpacity = cue.style.opacity;
       cue.style.zIndex = '10001';   /* above the loading screen, so it shows as soon as the text clears it */
       var wipe = function () {
         var ms = performance.now() - t0, i = Math.min(ys.length - 1, Math.round(ms / 35));
-        var shown = extrasTop + ys[i] - cueRect.top;                    /* px of the chevron that lie above the text */
+        var shown = extrasTop + ys[i] + LEAD - cueRect.top;             /* px of the chevron revealed so far */
         if (shown >= h + 24) { revealCue(); return; }
         cue.style.clipPath = 'inset(-24px -24px ' + (h - Math.max(0, shown)) + 'px -24px)';
+        cue.style.opacity = Math.min(1, Math.max(0, shown / (h + 24)));   /* fades in while it is uncovered, so it never pops */
         requestAnimationFrame(wipe);
       };
       cue.style.clipPath = 'inset(-24px -24px ' + h + 'px -24px)';
