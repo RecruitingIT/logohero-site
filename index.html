@@ -43,6 +43,7 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
   a { color: var(--blue); }
 
   header { padding: 20px 0; border-bottom: 1px solid var(--line); }
+  @media (min-width: 761px) { header { padding: 14px 0; } }   /* desktop banner slightly thinner (contents unchanged, still centred) */
   .site-header {
     position: fixed;
     inset: 0 0 auto;
@@ -165,7 +166,7 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
   }
   .js .opening-scene header { opacity: 0; transition: opacity .01s linear; }
   .js .opening-scene .hero-copy { opacity: 0; }
-  .js .opening-scene .hero { min-height: calc(100% - 105px); display: flex; align-items: center; }
+  .js .opening-scene .hero { min-height: calc(100% - 93px); display: flex; align-items: center; }
   .js .hero-logo-target { opacity: 0; }
   .js .hero-logo-flight {
     display: block;
@@ -528,8 +529,8 @@ if (location.hash === '#top') document.documentElement.classList.add('opening-do
      (the script near the end of the page toggles .crops-bottom-off on the opening scene). */
   .crop.bl, .crop.br { transition: opacity .35s ease; }
   .crops-bottom-off .crop.bl, .crops-bottom-off .crop.br { opacity: 0; }
-  .crop.tl { top: 126px;   left: 40px;  border-top-width: 6px;    border-left-width: 6px; }
-  .crop.tr { top: 126px;   right: 40px; border-top-width: 6px;    border-right-width: 6px; }
+  .crop.tl { top: 114px;   left: 40px;  border-top-width: 6px;    border-left-width: 6px; }
+  .crop.tr { top: 114px;   right: 40px; border-top-width: 6px;    border-right-width: 6px; }
   .crop.bl { bottom: 40px; left: 40px;  border-bottom-width: 6px; border-left-width: 6px; }
   .crop.br { bottom: 40px; right: 40px; border-bottom-width: 6px; border-right-width: 6px; }
   @media (max-width: 760px) {
